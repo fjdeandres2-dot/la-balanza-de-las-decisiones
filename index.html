@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>La balanza de las decisiones</title>
+  <meta name="description" content="La balanza de las decisiones: añade ideas a favor y en contra con su peso y observa hacia dónde se inclina la balanza.">
+  <meta name="theme-color" content="#F6F2EA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="La Balanza">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <h1>La balanza de las decisiones</h1>
+          <p class="subtitle">Añade ideas a favor y en contra, asigna un peso a cada una y observa hacia dónde se inclina la balanza.</p>
+        </div>
+        <div class="toolbar" aria-label="Acciones rápidas">
+          <button type="button" id="btn-install-app" class="btn btn-install">Instalar app</button>
+          <button type="button" id="btn-share" class="btn btn-secondary">Compartir</button>
+          <button type="button" id="btn-load-example" class="btn btn-secondary">Cargar ejemplo</button>
+          <button type="button" id="btn-toggle-all" class="btn btn-secondary">Plegar desplegables</button>
+          <button type="button" id="btn-reset" class="btn btn-danger-ghost">Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="topic-bar">
+        <label for="decision-title" class="topic-label">Tu decisión:</label>
+        <input
+          type="text"
+          id="decision-title"
+          class="topic-input"
+          maxlength="120"
+          placeholder="¿Qué decisión estás valorando? (Ej.: Cambiar de trabajo)"
+          autocomplete="off"
+        >
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Panel izquierdo: Desplegable A favor -->
+      <section id="panel-favor" class="side-panel panel-favor" aria-labelledby="toggle-favor">
+        <button
+          type="button"
+          id="toggle-favor"
+          class="panel-header"
+          aria-expanded="true"
+          aria-controls="body-favor"
+        >
+          <span class="panel-title-wrap">
+            <span class="side-dot dot-favor" aria-hidden="true"></span>
+            <span class="panel-title">A favor</span>
+          </span>
+          <span class="panel-meta">
+            <span id="count-favor" class="meta-count">0 ideas</span>
+            <span id="badge-total-favor" class="meta-weight">Peso: 0</span>
+            <svg class="chevron-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+
+        <div id="body-favor" class="panel-body open">
+          <div class="panel-body-inner">
+            <form id="form-favor" class="idea-form" autocomplete="off">
+              <label for="input-text-favor" class="sr-only">Nueva idea a favor</label>
+              <input
+                type="text"
+                id="input-text-favor"
+                class="idea-text-input"
+                placeholder="Escribe una idea a favor..."
+                maxlength="140"
+                required
+              >
+
+              <div class="weight-control">
+                <div class="weight-header">
+                  <span class="weight-caption">Peso de la idea</span>
+                  <span id="label-weight-favor" class="weight-descriptor">Peso medio</span>
+                </div>
+                <div class="weight-inputs">
+                  <label for="input-range-favor" class="sr-only">Selector rápido de peso a favor</label>
+                  <input
+                    type="range"
+                    id="input-range-favor"
+                    class="weight-slider slider-favor"
+                    min="1"
+                    max="10"
+                    value="5"
+                  >
+                  <label for="input-weight-favor" class="sr-only">Valor numérico del peso a favor</label>
+                  <input
+                    type="number"
+                    id="input-weight-favor"
+                    class="weight-number"
+                    min="1"
+                    max="100"
+                    value="5"
+                    required
+                  >
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-add-favor">Añadir a favor</button>
+            </form>
+
+            <div class="list-wrap">
+              <p id="empty-favor" class="empty-state">Todavía no hay ideas en el plato <strong>A favor</strong>. Añade la primera arriba.</p>
+              <ul id="list-favor" class="idea-list" aria-live="polite"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Centro: Balanza animada -->
+      <section class="scale-stage" aria-label="Balanza animada">
+        <div id="verdict-banner" class="verdict-banner verdict-neutral" role="status" aria-live="polite">
+          <span class="verdict-kicker">Estado actual</span>
+          <strong class="verdict-text">Balanza en equilibrio — añade ideas para empezar</strong>
+        </div>
+
+        <div class="svg-frame">
+          <svg
+            id="balance-svg"
+            viewBox="0 0 640 420"
+            role="img"
+            aria-label="Gráfico animado de la balanza de las decisiones"
+          >
+            <defs>
+              <linearGradient id="brass-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#E5C583"/>
+                <stop offset="48%" stop-color="#C19143"/>
+                <stop offset="100%" stop-color="#8A6326"/>
+              </linearGradient>
+              <linearGradient id="brass-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#A87C36"/>
+                <stop offset="100%" stop-color="#6B4B19"/>
+              </linearGradient>
+              <linearGradient id="pillar-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8E6729"/>
+                <stop offset="35%" stop-color="#DFBC76"/>
+                <stop offset="70%" stop-color="#B98A3E"/>
+                <stop offset="100%" stop-color="#7A561F"/>
+              </linearGradient>
+              <linearGradient id="pan-favor-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#2D9670"/>
+                <stop offset="100%" stop-color="#175E45"/>
+              </linearGradient>
+              <linearGradient id="pan-contra-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#D7604F"/>
+                <stop offset="100%" stop-color="#9A3629"/>
+              </linearGradient>
+              <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="145%">
+                <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#2A2013" flood-opacity="0.16"/>
+              </filter>
+            </defs>
+
+            <!-- Sombra en el suelo -->
+            <ellipse cx="320" cy="396" rx="150" ry="12" fill="#2A2013" opacity="0.10"/>
+
+            <!-- Arco graduado de equilibrio -->
+            <g class="dial-arc">
+              <path d="M 272 95 A 54 54 0 0 1 368 95" fill="none" stroke="#D5C8B2" stroke-width="3" stroke-linecap="round"/>
+              <line x1="320" y1="64" x2="320" y2="78" stroke="#9C845B" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="292" y1="73" x2="297" y2="83" stroke="#C6B69C" stroke-width="2" stroke-linecap="round"/>
+              <line x1="348" y1="73" x2="343" y2="83" stroke="#C6B69C" stroke-width="2" stroke-linecap="round"/>
+              <line x1="274" y1="90" x2="282" y2="96" stroke="#C6B69C" stroke-width="2" stroke-linecap="round"/>
+              <line x1="366" y1="90" x2="358" y2="96" stroke="#C6B69C" stroke-width="2" stroke-linecap="round"/>
+            </g>
+
+            <!-- Columna central y pedestal -->
+            <g filter="url(#soft-shadow)">
+              <rect x="218" y="376" width="204" height="18" rx="9" fill="url(#brass-dark)"/>
+              <rect x="242" y="360" width="156" height="18" rx="8" fill="url(#brass-grad)"/>
+              <path d="M 294 360 L 308 332 L 332 332 L 346 360 Z" fill="url(#pillar-grad)"/>
+              <rect x="310" y="122" width="20" height="214" rx="4" fill="url(#pillar-grad)"/>
+              <ellipse cx="320" cy="238" rx="15" ry="7" fill="url(#brass-grad)"/>
+              <ellipse cx="320" cy="144" rx="14" ry="6" fill="url(#brass-grad)"/>
+              <circle cx="320" cy="120" r="14" fill="url(#brass-dark)"/>
+            </g>
+
+            <!-- Brazo giratorio de la balanza -->
+            <g id="balance-beam" transform="rotate(0 320 120)">
+              <!-- Aguja indicadora hacia el arco superior -->
+              <polygon points="316,120 320,68 324,120" fill="#7B5720"/>
+              <!-- Brazo principal -->
+              <path
+                d="M 122 117 L 310 109 L 330 109 L 518 117 L 518 123 L 330 131 L 310 131 L 122 123 Z"
+                fill="url(#brass-grad)"
+                stroke="#7A561F"
+                stroke-width="1.2"
+              />
+              <!-- Adornos en los extremos -->
+              <circle cx="125" cy="120" r="7" fill="url(#brass-dark)"/>
+              <circle cx="515" cy="120" r="7" fill="url(#brass-dark)"/>
+              <!-- Pivote central -->
+              <circle cx="320" cy="120" r="10" fill="url(#brass-grad)" stroke="#6B4B19" stroke-width="1.5"/>
+              <circle cx="320" cy="120" r="4" fill="#FFF7E2"/>
+            </g>
+
+            <!-- Plato izquierdo: A favor -->
+            <g id="pan-favor" transform="translate(125 120)">
+              <!-- Anilla y cadenas -->
+              <circle cx="0" cy="0" r="4.5" fill="#7A561F"/>
+              <line x1="0" y1="3" x2="-66" y2="116" stroke="#9C783E" stroke-width="2" stroke-linecap="round"/>
+              <line x1="0" y1="3" x2="0" y2="118" stroke="#B69153" stroke-width="1.6" stroke-dasharray="3 3" stroke-linecap="round"/>
+              <line x1="0" y1="3" x2="66" y2="116" stroke="#9C783E" stroke-width="2" stroke-linecap="round"/>
+
+              <!-- Fichas de peso dinámicas -->
+              <g id="weights-favor"></g>
+
+              <!-- Bandeja del plato -->
+              <g filter="url(#soft-shadow)">
+                <path d="M -72 116 L 72 116 C 68 139, 38 148, 0 148 C -38 148, -68 139, -72 116 Z" fill="url(#pan-favor-grad)"/>
+                <ellipse cx="0" cy="116" rx="72" ry="7.5" fill="#3AB086" stroke="#185C43" stroke-width="1.4"/>
+                <ellipse cx="0" cy="116" rx="58" ry="4.5" fill="#1F7A5A" opacity="0.45"/>
+              </g>
+
+              <!-- Placa identificativa del plato -->
+              <g transform="translate(0 156)">
+                <rect x="-56" y="0" width="112" height="38" rx="10" fill="#FFFDF9" stroke="#B8DFCD" stroke-width="1.5"/>
+                <text x="0" y="15" text-anchor="middle" class="svg-pan-title svg-title-favor">A favor</text>
+                <text id="svg-weight-favor" x="0" y="31" text-anchor="middle" class="svg-pan-weight">Peso: 0</text>
+              </g>
+            </g>
+
+            <!-- Plato derecho: En contra -->
+            <g id="pan-contra" transform="translate(515 120)">
+              <!-- Anilla y cadenas -->
+              <circle cx="0" cy="0" r="4.5" fill="#7A561F"/>
+              <line x1="0" y1="3" x2="-66" y2="116" stroke="#9C783E" stroke-width="2" stroke-linecap="round"/>
+              <line x1="0" y1="3" x2="0" y2="118" stroke="#B69153" stroke-width="1.6" stroke-dasharray="3 3" stroke-linecap="round"/>
+              <line x1="0" y1="3" x2="66" y2="116" stroke="#9C783E" stroke-width="2" stroke-linecap="round"/>
+
+              <!-- Fichas de peso dinámicas -->
+              <g id="weights-contra"></g>
+
+              <!-- Bandeja del plato -->
+              <g filter="url(#soft-shadow)">
+                <path d="M -72 116 L 72 116 C 68 139, 38 148, 0 148 C -38 148, -68 139, -72 116 Z" fill="url(#pan-contra-grad)"/>
+                <ellipse cx="0" cy="116" rx="72" ry="7.5" fill="#E47362" stroke="#933225" stroke-width="1.4"/>
+                <ellipse cx="0" cy="116" rx="58" ry="4.5" fill="#9A3629" opacity="0.4"/>
+              </g>
+
+              <!-- Placa identificativa del plato -->
+              <g transform="translate(0 156)">
+                <rect x="-56" y="0" width="112" height="38" rx="10" fill="#FFFDF9" stroke="#ECC0B8" stroke-width="1.5"/>
+                <text x="0" y="15" text-anchor="middle" class="svg-pan-title svg-title-contra">En contra</text>
+                <text id="svg-weight-contra" x="0" y="31" text-anchor="middle" class="svg-pan-weight">Peso: 0</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="comparison-card" aria-label="Resumen comparativo de pesos">
+          <div class="comparison-scores">
+            <div class="score-block score-favor">
+              <span class="score-label">Total A favor</span>
+              <strong id="summary-favor" class="score-value">0</strong>
+              <span id="percent-favor" class="score-percent">50%</span>
+            </div>
+            <div class="score-vs" aria-hidden="true">vs</div>
+            <div class="score-block score-contra">
+              <span class="score-label">Total En contra</span>
+              <strong id="summary-contra" class="score-value">0</strong>
+              <span id="percent-contra" class="score-percent">50%</span>
+            </div>
+          </div>
+          <div class="comparison-bar" role="presentation">
+            <div id="bar-favor" class="bar-segment bar-favor" style="width: 50%"></div>
+            <div id="bar-contra" class="bar-segment bar-contra" style="width: 50%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel derecho: Desplegable En contra -->
+      <section id="panel-contra" class="side-panel panel-contra" aria-labelledby="toggle-contra">
+        <button
+          type="button"
+          id="toggle-contra"
+          class="panel-header"
+          aria-expanded="true"
+          aria-controls="body-contra"
+        >
+          <span class="panel-title-wrap">
+            <span class="side-dot dot-contra" aria-hidden="true"></span>
+            <span class="panel-title">En contra</span>
+          </span>
+          <span class="panel-meta">
+            <span id="count-contra" class="meta-count">0 ideas</span>
+            <span id="badge-total-contra" class="meta-weight">Peso: 0</span>
+            <svg class="chevron-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+
+        <div id="body-contra" class="panel-body open">
+          <div class="panel-body-inner">
+            <form id="form-contra" class="idea-form" autocomplete="off">
+              <label for="input-text-contra" class="sr-only">Nueva idea en contra</label>
+              <input
+                type="text"
+                id="input-text-contra"
+                class="idea-text-input"
+                placeholder="Escribe una idea en contra..."
+                maxlength="140"
+                required
+              >
+
+              <div class="weight-control">
+                <div class="weight-header">
+                  <span class="weight-caption">Peso de la idea</span>
+                  <span id="label-weight-contra" class="weight-descriptor">Peso medio</span>
+                </div>
+                <div class="weight-inputs">
+                  <label for="input-range-contra" class="sr-only">Selector rápido de peso en contra</label>
+                  <input
+                    type="range"
+                    id="input-range-contra"
+                    class="weight-slider slider-contra"
+                    min="1"
+                    max="10"
+                    value="5"
+                  >
+                  <label for="input-weight-contra" class="sr-only">Valor numérico del peso en contra</label>
+                  <input
+                    type="number"
+                    id="input-weight-contra"
+                    class="weight-number"
+                    min="1"
+                    max="100"
+                    value="5"
+                    required
+                  >
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-add-contra">Añadir en contra</button>
+            </form>
+
+            <div class="list-wrap">
+              <p id="empty-contra" class="empty-state">Todavía no hay ideas en el plato <strong>En contra</strong>. Añade la primera arriba.</p>
+              <ul id="list-contra" class="idea-list" aria-live="polite"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <div
+    id="install-modal"
+    class="modal-backdrop"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="install-modal-title"
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="install-modal-title">Instalar en tu móvil</h2>
+        <button type="button" id="btn-close-install-modal" class="icon-btn" aria-label="Cerrar ventana">✕</button>
+      </div>
+      <p id="install-modal-note" class="install-note"></p>
+      <div class="install-steps-grid">
+        <div class="install-platform-card">
+          <h3>Android (Chrome)</h3>
+          <ol>
+            <li>Abre esta página en <strong>Chrome</strong>.</li>
+            <li>Pulsa el menú <strong>⋮</strong> arriba a la derecha.</li>
+            <li>Elige <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.</li>
+          </ol>
+        </div>
+        <div class="install-platform-card">
+          <h3>iPhone / iPad (Safari)</h3>
+          <ol>
+            <li>Abre esta página en <strong>Safari</strong>.</li>
+            <li>Pulsa el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
+            <li>Desliza y pulsa <strong>"Añadir a pantalla de inicio"</strong>.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-trigger-native-install" class="btn btn-install" hidden>Instalar ahora</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
